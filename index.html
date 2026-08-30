@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STS MRKT - Магазин</title>
+</head>
+<body>
+
+<div class="app" id="app-container">
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div class="page active" id="page-main">
+        <div class="top-bar">
+            <div class="title-logo" id="main-shop-title">STS MRKT</div>
+            <div class="settings-icon" onclick="openSettings()">⚙️</div>
+        </div>
+        
+        <div class="grid">
+            <div class="card" onclick="openProduct('stars')">
+                <div class="icon">⭐</div>
+                <div class="label">Купить звезды</div>
+            </div>
+            <div class="card" onclick="openProduct('premium')">
+                <div class="icon">✨</div>
+                <div class="label">Купить премиум</div>
+            </div>
+            <div class="card" onclick="openProduct('gifts')">
+                <div class="icon">🧸</div>
+                <div class="label">Купить подарок</div>
+            </div>
+            <div class="card profile-card" onclick="openProfile()">
+                <div class="icon">👤</div>
+                <div class="label">Мой профиль<br>(Чеки)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МАГАЗИН -->
+    <div class="page" id="page-store">
+        <div class="top-bar">
+            <button class="btn-back" onclick="goTo('page-main')">← Назад</button>
+        </div>
+        
+        <div class="store-hero">
+            <div class="hero-icon" id="store-icon">🐥</div>
+            <h2 id="store-title">Telegram Stars</h2>
+        </div>
+        
+        <div class="field-group">
+            <div class="field-label">Введите имя пользователя:</div>
+            <input type="text" id="username-input" class="input-text" value="@" placeholder="@username">
+        </div>
+
+        <div class="field-label">Выберите пакет:</div>
+        <div class="packages" id="package-container"></div>
+
+        <div class="field-label">Выберите способ оплаты:</div>
+        <div class="pay-methods">
+            <div class="method-item selected" onclick="selectPay(this, 'card')">
+                <span>💳 Uzcard / Humo</span><b id="card-badge">Комиссия 2%</b>
+            </div>
+        </div>
+
+        <button class="btn-submit" id="pay-btn" onclick="goToInvoice()">Оплатить</button>
+    </div>
+
+    <!-- РЕКВИЗИТЫ ОПЛАТЫ -->
+    <div class="page" id="page-invoice">
+        <div class="top-bar">
+            <button class="btn-back" onclick="goTo('page-store')">← Назад</button>
+            <span class="inv-order-id" id="inv-order-id">ЗАКАЗ #00000</span>
+        </div>
+
+        <div class="card-box">
+            <div class="inv-method-title" id="inv-method-title">UZCARD / HUMO</div>
+            <div class="card-number">
+                <span id="card-num-text">5614 6817 1899 0439</span>
+                <span class="btn-copy" onclick="copyCard()">Копия</span>
+            </div>
+            <div class="inv-holder-text" id="inv-holder-text">Получатель: Усманов Аслан</div>
+        </div>
+
+        <div class="field-group inv-summary">
+            <div class="inv-final-label" id="inv-final-label">Сумма к оплате:</div>
+            <div id="inv-price" class="inv-price">-</div>
+        </div>
+
+        <div class="inv-instruction" id="inv-instruction">
+            Переведите точную сумму, а затем нажмите кнопку ниже.
+        </div>
+
+        <button class="btn-submit btn-paid" onclick="finishOrder()">Оплатил (Отправить чек в Telegram)</button>
+    </div>
+
+    <!-- ПРОФИЛЬ (ЧЕКИ) -->
+    <div class="page" id="page-profile">
+        <div class="top-bar">
+            <button class="btn-back" onclick="goTo('page-main')">← Назад</button>
+            <div class="title-logo sub-title">Мой профиль</div>
+        </div>
+        
+        <div class="field-label profile-section-title">Мои чеки (Заказы):</div>
+        
+        <div id="orders-container" class="orders-container"></div>
+    </div>
+
+    <!-- НАСТРОЙКИ -->
+    <div class="page" id="page-settings">
+        <div class="top-bar">
+            <button class="btn-back" onclick="goTo('page-main')">← Назад</button>
+            <div class="title-logo sub-title">Настройки</div>
+        </div>
+
+        <div class="field-group">
+            <div class="field-label">Эффект интерфейса:</div>
+            <div class="toggle-row">
+                <span>Жидкое стекло (Glassmorphism)</span>
+                <label class="switch">
+                    <input type="checkbox" id="glass-toggle" onchange="toggleGlassEffect(this)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="field-group">
+            <div class="field-label">Юзернейм поддержки (Заблокировано):</div>
+            <input type="text" class="input-text" value="STS_MRKT_Support" disabled>
+        </div>
+
+        <div class="field-group">
+            <div class="field-label">Номер банковской карты (Заблокировано):</div>
+            <input type="text" class="input-text" value="5614 6817 1899 0439" disabled>
+        </div>
+
+        <div class="field-group">
+            <div class="field-label">Имя получателя платежа (Заблокировано):</div>
+            <input type="text" class="input-text" value="Усманов Аслан" disabled>
+        </div>
+
+        <div class="field-group">
+            <div class="field-label">Комиссия Uzcard / Humo (Заблокировано):</div>
+            <input type="text" class="input-text" value="2%" disabled>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const db = {
+        stars: {
+            title: "Telegram Stars", icon: "⭐",
+            items: [
+                { id: 1, name: "⭐ 50 Stars", price: 11000 },
+                { id: 2, name: "⭐ 100 Stars", price: 22000 },
+                { id: 3, name: "⭐ 150 Stars", price: 33000 },
+                { id: 4, name: "⭐ 200 Stars", price: 44000 },
+                { id: 5, name: "⭐ 250 Stars", price: 55000 },
+                { id: 6, name: "⭐ 350 Stars", price: 77000 },
+                { id: 7, name: "⭐ 500 Stars", price: 110000 },
+                { id: 8, name: "⭐ 1000 Stars", price: 220000 }
+            ]
+        },
+        premium: {
+            title: "Telegram Premium", icon: "✨",
+            items: [
+                { id: 10, name: "✨ Премиум 1 месяц", price: 35000 },
+                { id: 11, name: "✨ Премиум 3 месяца", price: 95000 },
+                { id: 12, name: "✨ Премиум 6 месяцев", price: 160000 },
+                { id: 13, name: "✨ Премиум 1 год", price: 300000 }
+            ]
+        },
+        gifts: {
+            title: "Telegram Подарки", icon: "🧸",
+            items: [
+                { id: 20, name: "🧸 Маленький медведь", price: 15000 },
+                { id: 24, name: "🌸 Цветок", price: 25000 },
+                { id: 23, name: "💎 Бриллиант", price: 65000 }
+            ]
+        }
+    };
+
+    let currentCategory = 'stars';
+    let selectedItemName = '';
+    let baseItemPrice = 0;
+    let selectedPaymentMethod = 'card'; 
+    
+    let orders = JSON.parse(localStorage.getItem('sts_orders')) || [];
+    let pendingOrder = null;
+
+    const appSettings = {
+        shopName: 'STS MRKT',
+        support: 'STS_MRKT_Support',
+        cardNum: '5614 6817 1899 0439',
+        cardHolder: 'Усманов Аслан',
+        cardCommissionPercent: 2
+    };
+
+    let isGlassEnabled = localStorage.getItem('sts_glass_effect') === 'true';
+    if (isGlassEnabled) {
+        document.getElementById('app-container').classList.add('glass-mode');
+        document.getElementById('glass-toggle').checked = true;
+    }
+
+    function toggleGlassEffect(checkbox) {
+        if (checkbox.checked) {
+            document.getElementById('app-container').classList.add('glass-mode');
+            localStorage.setItem('sts_glass_effect', 'true');
+        } else {
+            document.getElementById('app-container').classList.remove('glass-mode');
+            localStorage.setItem('sts_glass_effect', 'false');
+        }
+    }
+
+    const usernameInput = document.getElementById('username-input');
+    usernameInput.addEventListener('input', function() {
+        if (!this.value.startsWith('@')) {
+            this.value = '@' + this.value.replace(/@/g, '');
+        }
+    });
+
+    function goTo(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    function openSettings() {
+        goTo('page-settings');
+    }
+
+    function openProduct(category) {
+        currentCategory = category;
+        const data = db[category];
+        
+        document.getElementById('store-title').innerText = data.title;
+        document.getElementById('store-icon').innerText = data.icon;
+        
+        const container = document.getElementById('package-container');
+        container.innerHTML = ''; 
+        
+        data.items.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = `package-item ${index === 0 ? 'selected' : ''}`;
+            div.onclick = function() { selectPkg(this, item.name, item.price); };
+            div.innerHTML = `<span class="pkg-name">${item.name}</span><span class="pkg-price">${item.price.toLocaleString('ru-RU')} UZS</span>`;
+            container.appendChild(div);
+            
+            if (index === 0) {
+                selectedItemName = item.name;
+                baseItemPrice = item.price;
+                updatePayButton();
+            }
+        });
+        goTo('page-store');
+    }
+
+    function selectPkg(element, name, price) {
+        document.querySelectorAll('.package-item').forEach(i => i.classList.remove('selected'));
+        element.classList.add('selected');
+        selectedItemName = name;
+        baseItemPrice = price;
+        updatePayButton();
+    }
+
+    function selectPay(element, method) {
+        document.querySelectorAll('.method-item').forEach(i => i.classList.remove('selected'));
+        element.classList.add('selected');
+        selectedPaymentMethod = method;
+        updatePayButton();
+    }
+
+    function calculateFinalPrice() {
+        const percent = appSettings.cardCommissionPercent;
+        return Math.round(baseItemPrice * (1 + percent / 100));
+    }
+
+    function updatePayButton() {
+        const finalPrice = calculateFinalPrice();
+        document.getElementById('pay-btn').innerText = `Оплатить - ${finalPrice.toLocaleString('ru-RU')} UZS`;
+    }
+
+    function goToInvoice() {
+        const username = usernameInput.value.trim();
+        
+        if (username === '' || username === '@') {
+            alert('Пожалуйста, введите имя пользователя для получения товара!');
+            return;
+        }
+
+        const icon = db[currentCategory].icon;
+        const orderId = Math.floor(10000 + Math.random() * 90000);
+        const finalPrice = calculateFinalPrice();
+        const methodText = 'Uzcard / Humo (Комиссия 2%)';
+        
+        pendingOrder = {
+            id: orderId,
+            date: new Date().toLocaleDateString('ru-RU') + ' ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'}),
+            icon: icon,
+            name: selectedItemName,
+            user: username,
+            price: finalPrice,
+            method: methodText
+        };
+
+        document.getElementById('inv-order-id').innerText = `ЗАКАЗ #${orderId}`;
+        document.getElementById('card-num-text').innerText = appSettings.cardNum;
+        document.getElementById('inv-holder-text').innerText = `Получатель: ${appSettings.cardHolder}`;
+        document.getElementById('inv-price').innerText = `${finalPrice.toLocaleString('ru-RU')} UZS`;
+        
+        document.getElementById('inv-method-title').innerText = 'UZCARD / HUMO (Учтена комиссия 2%)';
+        document.getElementById('inv-instruction').innerText = `Переведите точную сумму на карту (с учетом комиссии 2%), а затем нажмите кнопку ниже.`;
+        
+        goTo('page-invoice');
+    }
+
+    function finishOrder() {
+        if(pendingOrder) {
+            orders.push(pendingOrder);
+            localStorage.setItem('sts_orders', JSON.stringify(orders));
+            
+            const tgText = `Здравствуйте! Я совершил оплату заказа:\n\n📦 Товар: ${pendingOrder.icon} ${pendingOrder.name}\n👤 Получатель: ${pendingOrder.user}\n💳 Способ оплаты: ${pendingOrder.method}\n💰 Сумма: ${pendingOrder.price} UZS\n\nЧек оплаты прикрепляю ниже.`;
+            
+            window.open(`https://t.me/${appSettings.support}?text=${encodeURIComponent(tgText)}`, '_blank');
+            
+            pendingOrder = null;
+        }
+        openProfile();
+    }
+
+    function copyCard() {
+        navigator.clipboard.writeText(appSettings.cardNum).then(() => {
+            alert('Номер карты скопирован!');
+        });
+    }
+
+    function openProfile() {
+        const container = document.getElementById('orders-container');
+        container.innerHTML = '';
+        
+        if(orders.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#8f8fa8; margin-top:20px;">У вас пока нет заказов</div>';
+        } else {
+            orders.slice().reverse().forEach(order => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'card-box';
+                itemDiv.style.margin = '0';
+                itemDiv.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:#8f8fa8; margin-bottom:8px;">
+                        <span>ЗАКАЗ #${order.id}</span>
+                        <span>${order.date}</span>
+                    </div>
+                    <div style="font-size:16px; font-weight:bold; margin-bottom:5px;">${order.icon} ${order.name}</div>
+                    <div style="font-size:13px; color:#b3b3b3;">Получатель: ${order.user}</div>
+                    <div style="font-size:14px; font-weight:bold; color:#38b6ff; margin-top:8px;">Сумма: ${order.price.toLocaleString('ru-RU')} UZS</div>
+                `;
+                container.appendChild(itemDiv);
+            });
+        }
+        goTo('page-profile');
+    }
+</script>
+
+</body>
+</html>
